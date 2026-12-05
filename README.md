@@ -44,6 +44,22 @@ tinyalloy does only that job:
 to a hosted remote-write endpoint: 817 samples accepted, 0 rejected. The queue was never under pressure in that
 run; with the default 2 h age bound a long outage holds at most ~2 h of samples, about 21,000 for 43 series.)
 
+### Results after switching a small fleet
+
+We replaced Alloy with tinyalloy on 11 Linux VMs that ship the same series (0.9–7.5 GB RAM; same collectors,
+filtering and labels). Agent memory is the unit's cgroup `memory.current` (anonymous plus file pages, which
+includes the agent's own code):
+
+| VM RAM | hosts | Alloy (limit raised so it no longer re-read itself) | tinyalloy (5–36 min after start) |
+| --- | --- | --- | --- |
+| ~0.9 GB | 6 | 284–321 MB each | 9.9–20.1 MB each |
+| ~2 GB | 2 | 348–369 MB each | 17.6–18.8 MB each |
+| ~7.5 GB | 3 | 78–366 MB each | 11.7–14.1 MB each |
+| **total** | **11** | **~3,140 MB** | **~162 MB (−95 %)** |
+
+Peaks stayed under 23 MB on every host. On the 7.5 GB hosts Alloy's own file pages are sometimes charged
+elsewhere, which is why its figure varies there.
+
 **How to tell whether you have the problem:** compare the agent unit's `memory.current` with its `MemoryHigh`, and
 watch `read_bytes` in `/proc/<pid>/io` or `bi` in `vmstat 1`. If the unit sits at its limit while the process
 reads hundreds of MB per second, the cap is too small for the binary.
