@@ -1,0 +1,29 @@
+[Unit]
+Description=tinyalloy host metrics (Prometheus remote write)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/tinyalloy -config /etc/tinyalloy/config.json
+Restart=on-failure
+RestartSec=10
+DynamicUser=yes
+# Hand the root-only password file to the service; in config.json set
+#   "password_file": "/run/credentials/tinyalloy.service/password"
+LoadCredential=password:/etc/tinyalloy/password
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+# Measured steady state is ~18 MB including the binary's own pages; these limits leave room.
+MemoryHigh=48M
+MemoryMax=64M
+CPUQuota=10%
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

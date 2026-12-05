@@ -1,0 +1,5 @@
+# HELP app_jobs_ok Last job result.
+# TYPE app_jobs_ok gauge
+app_jobs_ok{job_kind="nightly",note="a \"quoted\" value"} 1
+app_last_run_timestamp_seconds 1.7e9 1700000000000
+not a metric line

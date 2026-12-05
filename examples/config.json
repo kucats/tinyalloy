@@ -1,0 +1,17 @@
+{
+  "collectors": ["cpu", "loadavg", "meminfo", "filesystem", "netdev", "diskstats", "textfile"],
+  "scrape_interval": "15s",
+  "textfile_dir": "/var/lib/node_exporter/textfile_collector",
+  "keep_metrics": "up|node_cpu_seconds_total|node_load[0-9]+|node_memory_(MemAvailable|MemTotal|SwapFree|SwapTotal)_bytes|node_filesystem_(avail_bytes|free_bytes|size_bytes|files|files_free)|node_network_(receive|transmit)_(bytes|packets|errs|drop)_total|node_disk_(read_bytes|written_bytes|io_time_seconds)_total",
+  "drop": [
+    {"label": "mode", "regex": "user|system|nice|irq|softirq"},
+    {"label": "device", "regex": "lo|veth.*|docker.*|br-.*"},
+    {"label": "fstype", "regex": "tmpfs|overlay|squashfs|nsfs|tracefs|cgroup.*|proc|sysfs|devtmpfs"}
+  ],
+  "labels": {"job": "node", "instance": "host-01"},
+  "remote_write": {
+    "url": "https://prometheus.example.com/api/v1/write",
+    "username": "12345",
+    "password_file": "/etc/tinyalloy/password"
+  }
+}
