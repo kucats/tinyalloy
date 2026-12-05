@@ -1,16 +1,27 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses Git's SHA-256 object format, which actions/checkout cannot fetch by commit id yet.
+      - name: checkout
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY" src
+          echo "SRC=$GITHUB_WORKSPACE/src" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
+          cache: false
       - run: test -z "$(gofmt -l .)"
+        working-directory: src
       - run: go vet ./...
+        working-directory: src
       - run: go test -race ./...
+        working-directory: src
       - run: make linux
+        working-directory: src
