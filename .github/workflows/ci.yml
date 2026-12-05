@@ -2,6 +2,9 @@ name: ci
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'   # weekly: catches drift in Alloy / Prometheus behaviour
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -24,4 +27,18 @@ jobs:
       - run: go test -race ./...
         working-directory: src
       - run: make linux
+        working-directory: src
+
+  interop:
+    # Same machine, same collectors: tinyalloy vs Grafana Alloy's embedded node exporter (series and values),
+    # delivery into a real Prometheus remote-write receiver, and resource use side by side. See scripts/ci/.
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY" src
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: false
+      - run: scripts/ci/interop.sh
         working-directory: src
