@@ -49,7 +49,13 @@ func want(t *testing.T, got map[string]float64, key string, v float64) {
 }
 
 func TestCPU(t *testing.T) {
-	s, err := CPU(opts())
+	plain, _ := CPU(opts())
+	if len(plain) != 2*8 {
+		t.Fatalf("guest series must be opt-in: %d samples", len(plain))
+	}
+	o := opts()
+	o.CPUGuest = true
+	s, err := CPU(o)
 	if err != nil {
 		t.Fatal(err)
 	}

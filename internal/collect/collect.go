@@ -29,6 +29,7 @@ type Options struct {
 	TextfileDir   string // "" = textfile collector reads nothing
 	Statfs        func(path string) (StatfsResult, error)
 	StatfsTimeout time.Duration // a hung network mount must not stall a scrape; default 5s
+	CPUGuest      bool          // also emit node_cpu_guest_seconds_total (off, as in Alloy's embedded exporter)
 
 	// node_exporter defaults; empty means the default below.
 	FSMountPointsExclude string
@@ -141,7 +142,7 @@ func CPU(o *Options) ([]metric.Sample, error) {
 			}
 		}
 		for i, m := range []string{"user", "nice"} { // guest time, node_cpu_guest_seconds_total
-			if 9+i < len(f) {
+			if o.CPUGuest && 9+i < len(f) {
 				if v, ok := parseFloat(f[9+i]); ok {
 					out = append(out, metric.New("node_cpu_guest_seconds_total", v/userHZ, "cpu", cpu, "mode", m))
 				}

@@ -72,7 +72,7 @@ Every `scrape_interval` (default 15 s):
 
    | collector | metrics |
    | --- | --- |
-   | `cpu` | `node_cpu_seconds_total{cpu,mode}`, `node_cpu_guest_seconds_total{cpu,mode}` |
+   | `cpu` | `node_cpu_seconds_total{cpu,mode}` (and `node_cpu_guest_seconds_total{cpu,mode}` with `"cpu_guest": true`) |
    | `loadavg` | `node_load1`, `node_load5`, `node_load15` |
    | `meminfo` | `node_memory_<Field>_bytes` (and unitless fields such as `node_memory_HugePages_Total`) |
    | `filesystem` | `node_filesystem_{size,free,avail}_bytes`, `node_filesystem_files{,_free}`, `node_filesystem_readonly`, `node_filesystem_device_error` `{device,fstype,mountpoint}` |
@@ -163,6 +163,7 @@ out of order: stop the old agent, then start tinyalloy.
 | `log_stats_every` | `1h` | log sent/queued/dropped counters |
 | `proc_root`, `mounts_file` | `/proc`, `/proc/1/mounts` | for containers that mount the host's procfs elsewhere |
 | `statfs_timeout` | `5s` | per-mount statfs timeout |
+| `cpu_guest` | `false` | also emit `node_cpu_guest_seconds_total` (off, as in Alloy's embedded exporter) |
 | `filesystem_mount_points_exclude`, `filesystem_fs_types_exclude`, `diskstats_devices_exclude` | node_exporter's | anchored regexes overriding the defaults |
 | `remote_write.url` | required | remote write endpoint |
 | `remote_write.username`, `password_file` | none | basic auth; the file is re-read before every send |

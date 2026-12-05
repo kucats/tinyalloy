@@ -53,7 +53,9 @@ def main():
         name = key[0]
         if counter(name):
             # tinyalloy runs second: equal or a little ahead. A unit or scale error is far outside this.
-            if not (a - 1e-6 <= t <= a + max(50.0, abs(a) * 0.05)):
+            # Network counters also see the CI's own traffic between the two reads (the metrics fetch itself).
+            slack = (10 * 2 ** 20 if name.endswith('bytes_total') else 10000) if name.startswith('node_network_') else max(50.0, abs(a) * 0.05)
+            if not (a - 1e-6 <= t <= a + slack):
                 problems.append('counter %s%s: Alloy %r, tinyalloy %r' % (name, dict(key[1]), a, t))
         elif name.startswith('node_load'):
             continue  # moving averages may tick between the two reads

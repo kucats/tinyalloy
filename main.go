@@ -46,6 +46,7 @@ type config struct {
 	MountsFile           string   `json:"mounts_file"`
 	TextfileDir          string   `json:"textfile_dir"`
 	StatfsTimeout        duration `json:"statfs_timeout"`
+	CPUGuest             bool     `json:"cpu_guest"`
 	FSMountPointsExclude string   `json:"filesystem_mount_points_exclude"`
 	FSTypesExclude       string   `json:"filesystem_fs_types_exclude"`
 	DiskDevicesExclude   string   `json:"diskstats_devices_exclude"`
@@ -109,7 +110,7 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 	opts := &collect.Options{ProcRoot: c.ProcRoot, MountsFile: c.MountsFile, TextfileDir: c.TextfileDir,
-		StatfsTimeout: time.Duration(c.StatfsTimeout), FSMountPointsExclude: c.FSMountPointsExclude,
+		StatfsTimeout: time.Duration(c.StatfsTimeout), CPUGuest: c.CPUGuest, FSMountPointsExclude: c.FSMountPointsExclude,
 		FSTypesExclude: c.FSTypesExclude, DiskDevicesExclude: c.DiskDevicesExclude}
 
 	scrape := func() []metric.Sample {
