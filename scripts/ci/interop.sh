@@ -49,6 +49,7 @@ prometheus.scrape "ci" {
   targets = prometheus.exporter.unix.ci.targets
   forward_to = [prometheus.remote_write.ci.receiver]
   scrape_interval = "5s"
+  scrape_timeout = "4s"
 }
 prometheus.remote_write "ci" {
   external_labels = {agent = "alloy"}
