@@ -16,6 +16,7 @@ SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/stdout}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 W=$(mktemp -d)
 trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
+trap 'echo "--- failed at line $LINENO"; for f in alloy.log prom.log tiny.log; do [ -f "$W/$f" ] && { echo "--- $f"; tail -40 "$W/$f"; }; done' ERR
 cd "$W"
 
 # --- tools, verified against the publishers' checksum files
@@ -68,7 +69,7 @@ cat > push.json <<EOF
 EOF
 
 URL=http://127.0.0.1:12345/api/v0/component/prometheus.exporter.unix.ci/metrics
-for i in $(seq 1 100); do curl -fs "$URL" -o /dev/null && break; sleep 0.3; done
+for i in $(seq 1 120); do curl -fs "$URL" -o /dev/null && break; kill -0 $ALLOY_PID || { echo "Alloy exited"; tail -40 alloy.log; exit 1; }; sleep 1; done
 curl -fs "$URL" > alloy.txt
 ./tinyalloy -config compat.json -dry-run > tiny.txt
 echo "## tinyalloy vs Alloy ${ALLOY_VERSION} (same machine)" >> "$SUMMARY"
