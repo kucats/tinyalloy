@@ -55,3 +55,15 @@ func TestCompileErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestDuplicateSeriesKeptOnce(t *testing.T) {
+	f, _ := Compile(Config{Labels: map[string]string{"instance": "h"}})
+	out := f.Apply([]metric.Sample{
+		metric.New("app_x", 1, "instance", "a"),
+		metric.New("app_x", 2, "instance", "b"), // collapses to the same series once instance is overwritten
+		metric.New("app_x", 3, "instance", "a"),
+	})
+	if len(out) != 1 || out[0].Value != 1 {
+		t.Fatalf("got %v", out)
+	}
+}

@@ -2,6 +2,7 @@ package collect
 
 import (
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -186,5 +187,29 @@ func TestLookup(t *testing.T) {
 	}
 	if _, err := Lookup([]string{"cpu", "nope"}); err == nil {
 		t.Fatal("unknown collector accepted")
+	}
+}
+
+func TestHungMountDoesNotLeakGoroutines(t *testing.T) {
+	block := make(chan struct{})
+	defer close(block)
+	o := opts()
+	o.Statfs = func(p string) (StatfsResult, error) {
+		if p == "/mnt/nfs" {
+			<-block // hangs until the test ends
+		}
+		return StatfsResult{Blocks: 1, Bsize: 1}, nil
+	}
+	o.StatfsTimeout = 20 * time.Millisecond
+	Filesystem(o) // first scrape starts the one goroutine that hangs
+	before := runtime.NumGoroutine()
+	for i := 0; i < 20; i++ {
+		s, _ := Filesystem(o)
+		m := index(t, s)
+		want(t, m, `node_filesystem_device_error{device="nfs.example:/export",fstype="nfs4",mountpoint="/mnt/nfs"}`, 1)
+	}
+	time.Sleep(10 * time.Millisecond)
+	if after := runtime.NumGoroutine(); after > before+1 {
+		t.Fatalf("goroutines grew from %d to %d over 20 scrapes", before, after)
 	}
 }

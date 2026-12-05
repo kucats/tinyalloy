@@ -3,17 +3,18 @@
 A tiny host-metrics agent for small Linux machines. It reads the usual node metrics straight from `/proc` and
 `statfs`, with the same metric names, label names and units as the
 [Prometheus node_exporter](https://github.com/prometheus/node_exporter), and ships them with
-[Prometheus remote write](https://prometheus.io/docs/specs/remote_write_spec/) to anything that accepts it
-(Prometheus with `--web.enable-remote-write-receiver`, Grafana Cloud / Mimir, VictoriaMetrics, Thanos receive, …).
+[Prometheus remote write](https://prometheus.io/docs/specs/remote_write_spec/) 1.0 to a remote-write receiver
+(see [Compatibility](#compatibility) for what has been tested).
 
-One static binary of about 6.5 MB, no dependencies at run time, about 18 MB of memory including its own code.
+One static binary of about 6.5 MB, no dependencies at run time, about 18 MB of memory including its own code
+(measured in a live run, see below).
 
 ## The problem it solves
 
 A common setup for shipping host metrics is Grafana Alloy with its embedded node exporter and a
 `prometheus.remote_write` block. It works well, but the Alloy binary is large: the build we measured is about
 **600 MB** on disk. Its executable pages are file-backed, and on Linux they are charged to the service's memory
-cgroup together with its heap.
+cgroup together with its heap. (Measured with Alloy v1.22.0, x86_64 package.)
 
 On small machines it is natural to cap a metrics agent with systemd, for example `MemoryHigh=96M`. With a binary
 that size the cap is smaller than the code the agent touches while it runs. The kernel keeps reclaiming those
@@ -35,11 +36,13 @@ tinyalloy does only that job:
 | | Alloy (embedded node exporter + remote write) | tinyalloy |
 | --- | --- | --- |
 | binary | ~600 MB | ~6.5 MB |
-| cgroup memory in steady state | ~320 MB needed to avoid re-reads | ~18 MB (anon 9.5 + file 6.6) |
-| disk reads after start | 200–330 MB/s under a 96M cap | none (6.5 MB once, to load itself) |
-| CPU | — | ~0.2 % of one core at a 5 s interval |
+| cgroup memory in steady state | ~320 MB needed to avoid re-reads | 18 MB, peak 21 MB (anon 11 + file 6.6) |
+| disk reads after start | 200–330 MB/s under a 96M cap | flat (7.7 MB read once at start) |
+| CPU | — | 0.31 s in 5 minutes (≈0.1 % of one core) |
 
-(Measured on a 1 vCPU / 923 MiB VM under `MemoryHigh=32M`, 60 seconds, scrape every 5 s.)
+(tinyalloy: a 1 vCPU / 923 MiB VM, `MemoryHigh=48M`, 15 s interval, 43 series, 5 minutes of real sends over TLS
+to a hosted remote-write endpoint: 817 samples accepted, 0 rejected. The queue was never under pressure in that
+run; with the default 2 h age bound a long outage holds at most ~2 h of samples, about 21,000 for 43 series.)
 
 **How to tell whether you have the problem:** compare the agent unit's `memory.current` with its `MemoryHigh`, and
 watch `read_bytes` in `/proc/<pid>/io` or `bi` in `vmstat 1`. If the unit sits at its limit while the process
@@ -80,8 +83,12 @@ There is no write-ahead log: samples queued in memory are lost if the process st
 The goal is that dashboards and queries written for node_exporter keep working, and that switching an existing
 host from Alloy (or node_exporter + a remote-write agent) does not create new series. For the collectors above,
 with the same filtering, tinyalloy produced exactly the same set of series names and label sets as Alloy's
-embedded node exporter on every host we compared (three VM types: 43, 51 and 52 series), and its requests decode
-with Prometheus' own `prompb` package.
+embedded node exporter (v1.22.0) on every host we compared (three VM types: 43, 51 and 52 series), with the same
+values (gauges within the time between the two reads, counters within a fraction of a percent).
+
+Tested receivers: Grafana Cloud's hosted Prometheus endpoint (live run above), and requests decode with
+Prometheus' own `prompb` package. Other remote-write 1.0 receivers (Prometheus, Mimir, VictoriaMetrics, Thanos)
+should work but have not been tried yet; reports welcome.
 
 Only the collectors listed are implemented. Anything else node_exporter offers (hwmon, systemd, pressure, …) is not.
 
@@ -156,6 +163,11 @@ Unknown keys are rejected, so a typo fails at start instead of being ignored.
 -once          collect and send once, then exit (non-zero if the send failed)
 -version       print the version
 ```
+
+## Not affiliated
+
+tinyalloy is an independent project. It is not affiliated with or endorsed by Grafana Labs or the Prometheus
+project; "Alloy", "Grafana" and "Prometheus" are mentioned only to describe compatibility and the problem above.
 
 ## License
 

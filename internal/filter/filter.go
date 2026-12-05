@@ -68,9 +68,12 @@ func Compile(c Config) (*Filter, error) {
 }
 
 // Apply returns the samples that survive, with the fixed labels set and labels sorted. A drop rule on a label a
-// sample does not carry tests the empty string, as in Prometheus.
+// sample does not carry tests the empty string, as in Prometheus. A series that occurs twice (a repeated textfile
+// line, or fixed labels collapsing two series) is kept once, first wins: a receiver rejects a request that
+// carries the same series and timestamp twice, and with it the whole batch.
 func (f *Filter) Apply(in []metric.Sample) []metric.Sample {
 	out := in[:0:0]
+	seen := map[string]bool{}
 next:
 	for _, s := range in {
 		if f.keep != nil && !f.keep.MatchString(s.Name) {
@@ -86,6 +89,11 @@ next:
 			s.Set(l.Name, l.Value)
 		}
 		s.SortLabels()
+		if k := s.Key(); seen[k] {
+			continue
+		} else {
+			seen[k] = true
+		}
 		out = append(out, s)
 	}
 	return out

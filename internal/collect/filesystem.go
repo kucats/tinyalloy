@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kucats/tinyalloy/internal/metric"
@@ -120,9 +121,19 @@ func unescapeMount(s string) string {
 	return b.String()
 }
 
-var errStatfsTimeout = errors.New("statfs timed out")
+var (
+	errStatfsTimeout = errors.New("statfs timed out")
+	errStatfsStuck   = errors.New("statfs still hanging from an earlier scrape")
+	// Mount points whose statfs has not returned yet. A hung network mount blocks its goroutine for as long as
+	// the kernel waits; later scrapes skip that mount instead of starting another goroutine, so the number of
+	// threads stays bounded by the number of hung mounts.
+	statfsInflight sync.Map
+)
 
 func statfsWithTimeout(fn func(string) (StatfsResult, error), path string, d time.Duration) (StatfsResult, error) {
+	if _, busy := statfsInflight.LoadOrStore(path, struct{}{}); busy {
+		return StatfsResult{}, errStatfsStuck
+	}
 	type res struct {
 		st  StatfsResult
 		err error
@@ -130,6 +141,7 @@ func statfsWithTimeout(fn func(string) (StatfsResult, error), path string, d tim
 	ch := make(chan res, 1)
 	go func() {
 		st, err := fn(path)
+		statfsInflight.Delete(path)
 		ch <- res{st, err}
 	}()
 	select {
