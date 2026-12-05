@@ -61,7 +61,7 @@ func TestReadmeConfigBlock(t *testing.T) {
 func TestConfigErrors(t *testing.T) {
 	dir := t.TempDir()
 	for name, body := range map[string]string{
-		"unknown-key": `{"colectors":["cpu"],"remote_write":{"url":"https://x"}}`,
+		"unknown-key":  `{"colectors":["cpu"],"remote_write":{"url":"https://x"}}`,
 		"bad-duration": `{"scrape_interval":15,"remote_write":{"url":"https://x"}}`,
 		"too-fast":     `{"scrape_interval":"100ms","remote_write":{"url":"https://x"}}`,
 	} {
