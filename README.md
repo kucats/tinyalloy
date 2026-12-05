@@ -102,9 +102,16 @@ with the same filtering, tinyalloy produced exactly the same set of series names
 embedded node exporter (v1.22.0) on every host we compared (three VM types: 43, 51 and 52 series), with the same
 values (gauges within the time between the two reads, counters within a fraction of a percent).
 
-Tested receivers: Grafana Cloud's hosted Prometheus endpoint (live run above), and requests decode with
-Prometheus' own `prompb` package. Other remote-write 1.0 receivers (Prometheus, Mimir, VictoriaMetrics, Thanos)
-should work but have not been tried yet; reports welcome.
+Tested receivers: Prometheus 3.x with `--web.enable-remote-write-receiver` (CI, every push) and Grafana Cloud's
+hosted Prometheus endpoint (live run above); requests also decode with Prometheus' own `prompb` package. Other
+remote-write 1.0 receivers (Mimir, VictoriaMetrics, Thanos) should work but have not been tried yet; reports welcome.
+
+**Checked on every push and weekly in CI** ([`scripts/ci/interop.sh`](scripts/ci/interop.sh)): Grafana Alloy (pinned
+release, checksum-verified) and tinyalloy run on the same GitHub runner with the same collectors; the job fails unless
+both expose the same series with the same values ([`scripts/ci/compare.py`](scripts/ci/compare.py)), tinyalloy's
+samples arrive in a real Prometheus with the remote-write receiver enabled, and its peak RSS stays under 40 MB. The job
+summary records resource use side by side; a typical run: Alloy 1.22.0 579 MB binary, 220 MB peak RSS, 0.33 s CPU in
+60 s; tinyalloy 8 MB (unstripped CI build), 10 MB, 0.05 s; 111 metric families / 218 series identical.
 
 Only the collectors listed are implemented. Anything else node_exporter offers (hwmon, systemd, pressure, …) is not.
 
